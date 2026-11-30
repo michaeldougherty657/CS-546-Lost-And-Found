@@ -1,0 +1,15 @@
+{
+  "name": "cs-546-lost-and-found",
+  "version": "1.0.0",
+  "description": "A lost and found website that allows users to upload found/missing items. Other users will be able to comment on and claim items, creating further conversation to prove ownership and handoff the item.",
+  "license": "ISC",
+  "author": "Michael Dougherty",
+  "type": "module",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "mongodb": "^7.9.1"
+  }
+}
