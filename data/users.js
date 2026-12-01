@@ -34,7 +34,7 @@ export const createUser = async (firstName, lastName, username, email, password)
     return { userCreated: true }
 };
 
-export const authenticateUserEmail = async (email, password) => {
+export const authenticateEmail = async (email, password) => {
     // Input validation
     email = validation.checkEmail(email, 'email');
     email = email.toLowerCase();
@@ -56,7 +56,7 @@ export const authenticateUserEmail = async (email, password) => {
     }
 };
 
-export const authenticateUserUsername = async (username, password) => {
+export const authenticateUsername = async (username, password) => {
     // Input validation
     username = validation.checkUsername(username, 'username');
     username = username.toLowerCase();
