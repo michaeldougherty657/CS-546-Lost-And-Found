@@ -29,16 +29,15 @@ export const createUser = async (firstName, lastName, username, email, password)
         claims: []
     }
     const insertInfo = await userCollection.insertOne(newUser);
-    if (!insertInfo.acknowledged || !insertInfo.insertedId)
-        throw new Error('Could not add user');
+    if (!insertInfo) throw new Error('Could not add user');
     return { userCreated: true }
 };
 
-export const authenticateUserEmail = async (email, password) => {
+export const authenticateEmail = async (email, password) => {
     // Input validation
     email = validation.checkEmail(email, 'email');
     email = email.toLowerCase();
-    if (!password || typeof string !== 'string') throw new Error('password must be a non-empty string!');
+    if (!password || typeof password !== 'string') throw new Error('password must be a non-empty string!');
     // Authentification
     const userCollection = await users();
     const existingUser = await userCollection.findOne({email});
@@ -46,7 +45,7 @@ export const authenticateUserEmail = async (email, password) => {
         throw new Error("Either the email or password is invalid");
     } 
     return {
-        _id: existingUser._id.toString(),
+        _id: existingUser._id,
         firstName: existingUser.firstName,
         lastName: existingUser.lastName,
         username: existingUser.username,
@@ -56,11 +55,11 @@ export const authenticateUserEmail = async (email, password) => {
     }
 };
 
-export const authenticateUserUsername = async (username, password) => {
+export const authenticateUsername = async (username, password) => {
     // Input validation
     username = validation.checkUsername(username, 'username');
     username = username.toLowerCase();
-    if (!password || typeof string !== 'string') throw new Error('password must be a non-empty string!');
+    if (!password || typeof password !== 'string') throw new Error('password must be a non-empty string!');
     // Authentification
     const userCollection = await users();
     const existingUser = await userCollection.findOne({username});
@@ -68,7 +67,7 @@ export const authenticateUserUsername = async (username, password) => {
         throw new Error("Either the username or password is invalid");
     } 
     return {
-        _id: existingUser._id.toString(),
+        _id: existingUser._id,
         firstName: existingUser.firstName,
         lastName: existingUser.lastName,
         username: existingUser.username,
