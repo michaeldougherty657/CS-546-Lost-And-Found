@@ -2,7 +2,11 @@ import {items} from '../config/mongoCollections.js';
 import validation from '../validation.js';
 import {users} from '../config/mongoCollections.js';
 import {ObjectId} from 'mongodb';
+import {getUserById} from './users.js';
 
+/*
+    Manage Items (upload, edit, delete)
+*/
 export const uploadItem = async (userId, type, title, category, optionalCategoryText, description, tags, location, photos) => {
     // Input validation
     userId = validation.checkObjectId(userId, 'userId');
@@ -15,7 +19,7 @@ export const uploadItem = async (userId, type, title, category, optionalCategory
     photos = validation.checkPhotos(photos, 'photos');
     // Create Post
     const userCollection = await users();
-    const user = await userCollection.findOne({_id: new ObjectId(userId)});
+    const user = await getUserById(userId);
     if (!user) throw new Error('User not found');
     const itemCollection = await items();
     const newItem = {
@@ -53,7 +57,9 @@ export const editItem = async (itemId, userId, type, title, category, optionalCa
     photos = validation.checkPhotos(photos, 'photos');
     // Update Post
     const itemCollection = await items();
-    const updateInfo = await itemCollection.updateOne({_id: new ObjectId(itemId), userId: new ObjectId(userId)}, {$set: {type, title, category, description, tags, location, photos}});
+    const updateInfo = await itemCollection.updateOne(
+        {_id: new ObjectId(itemId), userId: new ObjectId(userId)}, 
+        {$set: {type, title, category, description, tags, location, photos}});
     if (!updateInfo.acknowledged) throw new Error('Could not update item');
     return { itemUpdated: true };
 }
@@ -68,40 +74,94 @@ export const deleteItem = async (itemId, userId) => {
     if (!deleteInfo) throw new Error('Could not delete item');
     // Update User
     const userCollection = await users();
-    const updateInfo = await userCollection.updateOne({_id: new ObjectId(userId)}, {$pull: {items: new ObjectId(itemId)}});
+    const updateInfo = await userCollection.updateOne(
+        {_id: new ObjectId(userId)}, 
+        {$pull: {items: new ObjectId(itemId)}});
     if (!updateInfo.acknowledged) throw new Error('Could not update user with deleted item');
     return { itemDeleted: true };
 }
 
+/* 
+    Get items by an attribute (itemId, userId, type, category, tags)
+*/
+export const getItemById = async (itemId) => {
+    // Input validation
+    itemId = validation.checkObjectId(itemId, 'itemId');
+    // Get Post
+    const itemCollection = await items();
+    const item = await itemCollection.findOne({_id: new ObjectId(itemId)});
+    if (!item) throw new Error('Item not found');
+    return item;
+};
+
+export const getItemsByUserId = async (userId) => {
+    // Input validation
+    userId = validation.checkObjectId(userId, 'userId');
+    // Get Posts
+    const user = await getUserById(userId);
+    if (!user) throw new Error('User not found');
+    const itemCollection = await items();
+    const items = await itemCollection.find({_id: {$in: user.items}}).toArray();
+    return items;
+}
+
+export const getItemsByType = async (type) => {
+    // Input validation
+    type = validation.checkType(type, 'type');
+    // Get Posts
+    const itemCollection = await items();
+    const items = await itemCollection.find({type}).toArray();
+    return items;
+}
+
+export const getItemsByCategory = async (category, optionalCategoryText) => {
+    // Input validation
+    category = validation.checkCategory(category, optionalCategoryText, 'category');
+    // Get Posts
+    const itemCollection = await items();
+    const items = await itemCollection.find({category}).toArray();
+    return items;
+}
+
+export const getItemsByTags = async (tags) => {
+    // Input validation
+    tags = validation.checkTags(tags, 'tags');
+    // Get Posts
+    const itemCollection = await items();
+    const items = await itemCollection.find({tags: {$in: tags}}).toArray();
+    return items;
+};
+
+/*
+    Manage claims (make, withdraw, accept, reject)
+*/
 export const makeClaim = async (itemId, userId, claimText) => {
     // Input validation
     itemId = validation.checkObjectId(itemId, 'itemId');
     userId = validation.checkObjectId(userId, 'userId');
     claimText = validation.checkClaimText(claimText, 'claimText');
-    // Create Claim
-    const itemCollection = await items();
-    const item = await itemCollection.findOne({_id: new ObjectId(itemId)});
+    // Get Item
+    const item = await getItemById(itemId);
     if (!item) throw new Error('Item not found');
+    // Check If User Already Has Claim
+    const existingClaim = item.claims.find(claim => claim.userId.toString() === userId);
+    if (existingClaim) throw new Error('User has already made a claim on this item');
+    // Create Claim
+    const claimId = new ObjectId();
     const newClaim = {
+        _id: claimId,
         itemId: new ObjectId(itemId),
         userId: new ObjectId(userId),
         claimDate: new Date(),
         status: 'pending',
         claimText
     };
-    const updateInfo = await itemCollection.updateOne({_id: new ObjectId(itemId)}, {$push: {claims: newClaim}});
+    const itemCollection = await items();
+    const updateInfo = await itemCollection.updateOne(
+        {_id: new ObjectId(itemId)}, 
+        {$push: {claims: newClaim}});
     if (!updateInfo.acknowledged) throw new Error('Could not add claim to item');
     return { claimMade: true };
-}
-
-export const getClaimsForItem = async (itemId) => {
-    // Input validation
-    itemId = validation.checkObjectId(itemId, 'itemId');
-    // Get Claims
-    const itemCollection = await items();
-    const item = await itemCollection.findOne({_id: new ObjectId(itemId)});
-    if (!item) throw new Error('Item not found');
-    return item.claims;
 }
 
 // Claim-maker can withdraw their claim. Finds claims under an item belonging to their userId.
@@ -111,7 +171,9 @@ export const withdrawClaim = async (itemId, userId) => {
     userId = validation.checkObjectId(userId, 'userId');
     // Withdraw Claim
     const itemCollection = await items();
-    const updateInfo = await itemCollection.updateOne({_id: new ObjectId(itemId), 'claims.userId': new ObjectId(userId)}, {$set: {'claims.$.status': 'withdrawn'}});
+    const updateInfo = await itemCollection.updateOne(
+        {_id: new ObjectId(itemId), claims: {$elemMatch: {userId: new ObjectId(userId), status: 'pending'}}},
+        {$set: {'claims.$.status': 'withdrawn'}});
     if (!updateInfo.acknowledged) throw new Error('Could not withdraw claim from item');
     return { claimWithdrawn: true };
 }
@@ -122,12 +184,28 @@ export const acceptClaim = async (itemId, userId, claimId) => {
     itemId = validation.checkObjectId(itemId, 'itemId');
     userId = validation.checkObjectId(userId, 'userId');
     claimId = validation.checkObjectId(claimId, 'claimId');
+    // Get Item and Verify User Owns It
+    const item = await itemCollection.findOne({_id: new ObjectId(itemId), userId: new ObjectId(userId)});
+    if (!item) throw new Error('Item not found.')
+    // Verify Claim is Pending
+    const claimExists = item.claims.some(claim => claim._id.toString() === claimId && claim.status === 'pending');
+    if (!claimExists) throw new Error('Pending claim not found.')
+    // Update Claims
+    const updatedClaims = item.claims.map(claim => {
+        if (claim._id.toString() === claimId) {
+            return {...claim, status: 'accepted'};
+        }
+        if (claim.status === 'pending') {
+            return {...claim, status: 'rejected'};
+        }
+        return claim;
+    });
     // Accept Claim
     const itemCollection = await items();
-    const updateInfo = await itemCollection.updateOne({_id: new ObjectId(itemId), userId: new ObjectId(userId), 'claims._id': new ObjectId(claimId)}, {$set: {'claims.$.status': 'accepted'}});
-    if (!updateInfo.acknowledged) throw new Error('Could not accept claim for item');
-    const autoRejectClaims = await itemCollection.updateMany({_id: new ObjectId(itemId), userId: new ObjectId(userId), 'claims._id': {$ne: new ObjectId(claimId)}}, {$set: {'claims.$.status': 'rejected'}});
-    if (!autoRejectClaims.acknowledged) throw new Error('Could not auto-reject other claims for item');
+    const updateInfo = await itemCollection.updateOne(
+        {_id: new ObjectId(itemId), userId: new ObjectId(userId)}, 
+        {$set: {claims: updatedClaims, status: 'claim pending'}});
+    if (!updateInfo.acknowledged) throw new Error('Could not update item');
     return { claimAccepted: true };
 }
 
@@ -137,9 +215,45 @@ export const rejectClaim = async (itemId, userId, claimId) => {
     itemId = validation.checkObjectId(itemId, 'itemId');
     userId = validation.checkObjectId(userId, 'userId');
     claimId = validation.checkObjectId(claimId, 'claimId');
+    // Get Item and Verify User Owns It
+    const item = await itemCollection.findOne({_id: new ObjectId(itemId), userId: new ObjectId(userId)});
+    if (!item) throw new Error('Item not found.')
+    // Verify Claim is Pending
+    const claimExists = items.claims.some(claim => claim._id.toString() === claimId && claim.status === 'pending');
+    if (!claimExists) throw new Error('Pending claim not found.')
+    // Update Claims
+    const updatedClaims = item.claims.map(claim => {
+        if (claim._id.toString() === claimId) {
+            return {...claim, status: 'rejected'};
+        }
+        return claim;
+    });
     // Reject Claim
     const itemCollection = await items();
-    const updateInfo = await itemCollection.updateOne({_id: new ObjectId(itemId), userId: new ObjectId(userId), 'claims._id': new ObjectId(claimId)}, {$set: {'claims.$.status': 'rejected'}});
-    if (!updateInfo.acknowledged) throw new Error('Could not reject claim for item');
-    return { claimRejected: true };
+    const updateInfo = await itemCollection.updateOne(
+        {_id: new ObjectId(itemId), userId: new ObjectId(userId)}, 
+        {$set: {claims: updatedClaims, status: 'lost'}});
+    if (!updateInfo.acknowledged) throw new Error('Could not update item');
+    return { claimRejected : true };
+}
+
+/*
+    Get claims (itemId, userId)
+*/
+export const getClaimsForItem = async (itemId) => {
+    // Input validation
+    itemId = validation.checkObjectId(itemId, 'itemId');
+    // Get Claims
+    const item = await getItemById(itemId);
+    if (!item) throw new Error('Item not found');
+    return item.claims;
+}
+
+export const getClaimsForUser = async (userId) => {
+    // Input validation
+    userId = validation.checkObjectId(userId, 'userId');
+    // Get Claims
+    const itemCollection = await items();
+    const claims = await itemCollection.find({'claims.userId': new ObjectId(userId)}).toArray();
+    return claims;
 }
