@@ -76,3 +76,13 @@ export const authenticateUsername = async (username, password) => {
         claims: existingUser.claims
     }
 };
+
+export const getUserById = async (userId) => {
+    // Input validation
+    userId = validation.checkObjectId(userId, 'userId');
+    // Get User
+    const userCollection = await users();
+    const user = await userCollection.findOne({_id: new ObjectId(userId)});
+    if (!user) throw new Error('User not found');
+    return user;
+}
