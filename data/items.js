@@ -60,7 +60,7 @@ export const editItem = async (itemId, userId, type, title, category, optionalCa
     const updateInfo = await itemCollection.updateOne(
         {_id: new ObjectId(itemId), userId: new ObjectId(userId)}, 
         {$set: {type, title, category, description, tags, location, photos}});
-    if (updateInfo.modifiedCount === 0) throw new Error('Could not update item');
+    if (updateInfo.matchedCount === 0) throw new Error('Could not update item');
     return { itemUpdated: true };
 }
 
@@ -145,10 +145,11 @@ export const makeClaim = async (itemId, userId, claimText) => {
     if (!item) throw new Error('Item not found');
     // Check Item Status
     if (item.status === 'returned') throw new Error('Item has already been returned')
+    if (item.type === 'lost') throw new Error('Item is not available for claims')
     // Check Item Doesn't Belong to User
     if (item.userId.toString() === userId) throw new Error('Cannot claim your own item')
     // Check If User Already Has A Pending Or Accepted Claim
-    const existingClaim = item.claims.find(claim => claim.userId.toString() === userId && ['pending','accepted'].includes(claim.status));
+    const existingClaim = item.claims.find(claim => claim.userId.toString() === userId && ['pending','accepted', 'on hold'].includes(claim.status));
     if (existingClaim) throw new Error('User has already made a claim on this item');
     // Create Claim
     const claimId = new ObjectId();
@@ -173,16 +174,37 @@ export const withdrawClaim = async (itemId, userId) => {
     // Input validation
     itemId = validation.checkObjectId(itemId, 'itemId');
     userId = validation.checkObjectId(userId, 'userId');
-    // Withdraw Claim
+    // Get Item
     const itemCollection = await items();
+    const item = await itemCollection.findOne({_id: new ObjectId(itemId)});
+    if (!item) throw new Error('Item not found.')
+    // Find User Claim
+    const claimExists = item.claims.some(claim => claim.userId.toString() === userId && ['pending','accepted', 'on hold'].includes(claim.status));
+    if (!claimExists) throw new Error('User does not have an existing claim on this item');
+    // Update Claims
+    const updatedClaims = item.claims.map(claim => {
+        if (claim.userId.toString() === userId && ['pending','accepted', 'on hold'].includes(claim.status)) {
+            return {...claim, status: 'withdrawn'};
+        }
+        // If claim was accepted, take other claims off hold
+        if (item.claims.some(c => c.userId.toString() === userId && c.status === 'accepted') && claim.status === 'on hold') {
+            return {...claim, status: 'pending'};
+        }
+        return claim;
+    });
+    // Update Item (If accepted claim withdrawn)]
+    const acceptedClaimWithdrawn = item.claims.some(claim => claim.userId.toString() === userId && claim.status === 'accepted');
     const updateInfo = await itemCollection.updateOne(
-        {_id: new ObjectId(itemId), claims: {$elemMatch: {userId: new ObjectId(userId), status: 'pending'}}},
-        {$set: {'claims.$.status': 'withdrawn'}});
-    if (!updateInfo.modifiedCount === 0) throw new Error('Could not withdraw claim from item');
+        {_id: new ObjectId(itemId)},
+        {$set: {
+            claims: updatedClaims,
+            ...(acceptedClaimWithdrawn && {status: 'lost'})
+        }});
+    if (updateInfo.matchedCount === 0) throw new Error('Could not withdraw claim from item');
     return { claimWithdrawn: true };
 }
 
-// Post-maker can accept a claim. Accepting a claim rejects all other claims. Uses claimId to identify the claim, and userId to ensure the accepting user is the original poster.
+// Poster can accept a claim. Accepting a claim puts other claims on hold. Uses claimId to identify the claim, and userId to ensure the accepting user is the original poster.
 export const acceptClaim = async (itemId, userId, claimId) => {
     // Input validation
     itemId = validation.checkObjectId(itemId, 'itemId');
@@ -192,6 +214,8 @@ export const acceptClaim = async (itemId, userId, claimId) => {
     const itemCollection = await items();
     const item = await itemCollection.findOne({_id: new ObjectId(itemId), userId: new ObjectId(userId)});
     if (!item) throw new Error('Item not found.')
+    // Verify Item Status
+    if (item.status !== 'lost') throw new Error('Item is not available for claim.');
     // Verify Claim is Pending
     const claimExists = item.claims.some(claim => claim._id.toString() === claimId && claim.status === 'pending');
     if (!claimExists) throw new Error('Pending claim not found.')
@@ -201,7 +225,7 @@ export const acceptClaim = async (itemId, userId, claimId) => {
             return {...claim, status: 'accepted'};
         }
         if (claim.status === 'pending') {
-            return {...claim, status: 'rejected'};
+            return {...claim, status: 'on hold'};
         }
         return claim;
     });
@@ -239,6 +263,34 @@ export const rejectClaim = async (itemId, userId, claimId) => {
         {$set: {claims: updatedClaims}});
     if (!updateInfo.acknowledged) throw new Error('Could not update item');
     return { claimRejected : true };
+}
+
+// Confirm Return - Allows Poster to archive an item.
+export const confirmReturn = async (itemId, userId) => {
+    // Input validation
+    itemId = validation.checkObjectId(itemId, 'itemId');
+    userId = validation.checkObjectId(userId, 'userId');
+    // Get Item and Verify User Owns It
+    const itemCollection = await items();
+    const item = await itemCollection.findOne({_id: new ObjectId(itemId), userId: new ObjectId(userId)});
+    if (!item) throw new Error('Item not found.')
+    if (item.status !== 'claim pending' || !item.claims.some(claim => claim.status === 'accepted')) throw new Error('Item does not have accepted claim');
+    // Close Remaining Claims
+    const updatedClaims = item.claims.map(claim => {
+        if (claim.status === 'on hold') {
+            return {...claim, status: 'closed'};
+        }
+        return claim;
+    });
+    // Update Item
+    const updateInfo = await itemCollection.updateOne(
+        {_id: new ObjectId(itemId), userId: new ObjectId(userId)},
+        {$set: {
+            status: 'returned',
+            claims: updatedClaims
+        }});
+    if (updateInfo.matchedCount === 0) throw new Error('Could not withdraw claim from item');
+    return { itemReturned: true };
 }
 
 /*
