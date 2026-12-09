@@ -86,9 +86,9 @@ export function calculateMatchScore(lost, found) {
         return null;
     }
 
-    if (days <= 7) {
+    if (days>= 0 && days <= 7) {
         score += 2;
-    } else {
+    } else if(days > 7){
         score += 1;
     }
 
@@ -97,21 +97,22 @@ export function calculateMatchScore(lost, found) {
 
 // Find and rank potential matches
 export function findMatches(item, allItems) {
+    const itemType = normalize(item.type);
+
     const targetType =
-        item.type === "Lost" ? "Found" : "Lost";
+        itemType === "lost" ? "found" : "lost";
 
     return allItems
         .filter(candidate =>
-            candidate.type === targetType &&
-            candidate.status !== "Returned"
+            normalize(candidate.type) === targetType &&
+            normalize(candidate.status) !== "returned"
         )
         .map(candidate => ({
             itemId: candidate._id,
             title: candidate.title,
-            matchScore: item.type === "Lost"
+            matchScore: itemType === "lost"
                 ? calculateMatchScore(item, candidate)
                 : calculateMatchScore(candidate, item)
         }))
-        .filter(result => result.matchScore !== null)
         .sort((a, b) => b.matchScore - a.matchScore);
 }
