@@ -88,7 +88,7 @@ export function calculateMatchScore(lost, found) {
 
     if (days>= 0 && days <= 7) {
         score += 2;
-    } else if(days > 7){
+    } else if (days > 7){
         score += 1;
     }
 
