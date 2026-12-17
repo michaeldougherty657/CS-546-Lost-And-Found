@@ -27,7 +27,11 @@ export const createUser = async (firstName, lastName, username, email, password)
         email,
         hashedPassword,
         items: [],
-        claims: []
+        claims: [],
+        points: 0,
+        pointsHistory: [],
+        badges: [],
+        ratings: []
     }
     const insertInfo = await userCollection.insertOne(newUser);
     if (!insertInfo.acknowledged) throw new Error('Could not add user');

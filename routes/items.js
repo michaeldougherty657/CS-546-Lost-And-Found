@@ -15,6 +15,9 @@ import {
 import { getUserById } from "../data/users.js";
 import { requireLogin, requireLoginJson } from "../middlewares.js";
 import { buildClaimView } from "./claims.js";
+import { ZONES, ZONE_CENTERS } from "../public/js/zones.js";
+import { helpfulnessFor, helpfulnessText } from "../data/ratings.js";
+import { buildRatingView } from "./ratings.js";
 
 const router = Router();
 const CATEGORIES = [
@@ -27,13 +30,6 @@ const CATEGORIES = [
   "Books/Documents",
   "Medical/Personal Care",
   "Sports/Outdoors",
-];
-const ZONES = [
-  "Downtown",
-  "Uptown",
-  "Midtown",
-  "Stevens Institute of Technology",
-  "Waterfront",
 ];
 const MAX_PHOTOS = 5;
 
@@ -121,19 +117,34 @@ const readItemForm = (body) => {
   else if (locationName.length > 50)
     errors.push("Location name must be under 50 characters.");
   if (!ZONES.includes(zoneTag)) errors.push("Please choose an area.");
-  if (
-    str(body.latitude) === "" ||
-    str(body.longitude) === "" ||
-    !Number.isFinite(latitude) ||
-    !Number.isFinite(longitude) ||
-    latitude < -90 ||
-    latitude > 90 ||
-    longitude < -180 ||
-    longitude > 180
-  ) {
-    errors.push(
-      "Please click on the map to mark where the item was lost or found.",
-    );
+
+  // Location input methods: an exact pin (clicked or found from an address),
+  // or no pin at all, in which case the chosen area's center is used.
+  let location;
+  const hasPin = str(body.latitude) !== "" || str(body.longitude) !== "";
+  if (hasPin) {
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      latitude < -90 ||
+      latitude > 90 ||
+      longitude < -180 ||
+      longitude > 180
+    ) {
+      errors.push("The map pin is not a valid location. Please drop it again.");
+    }
+    const method = str(body.locationMethod) === "address" ? "address" : "pin";
+    location = { locationName, latitude, longitude, zoneTag, method, approximate: false };
+  } else {
+    const center = ZONE_CENTERS[zoneTag] || {};
+    location = {
+      locationName,
+      latitude: center.latitude,
+      longitude: center.longitude,
+      zoneTag,
+      method: "zone",
+      approximate: true,
+    };
   }
 
   return {
@@ -144,7 +155,7 @@ const readItemForm = (body) => {
       category,
       description,
       tags,
-      location: { locationName, latitude, longitude, zoneTag },
+      location,
     },
   };
 };
@@ -177,10 +188,14 @@ export const statusText = (status) =>
     status
   ] || status;
 
-const toView = (item) => ({
+export const isFeatured = (item) =>
+  !!item.featuredUntil && new Date(item.featuredUntil) > new Date() && item.status !== "returned";
+
+export const toView = (item) => ({
   ...item,
   _id: item._id.toString(),
   userId: item.userId.toString(),
+  isFeatured: isFeatured(item),
   typeLabel: item.type === "found" ? "Found" : "Lost",
   isFound: item.type === "found",
   statusLabel: statusText(item.status),
@@ -243,6 +258,8 @@ router.get("/", async (req, res) => {
     )
     .sort({ _id: -1 })
     .toArray();
+  // Posts boosted with reward points stay on top (sort is stable, so newest-first is kept otherwise).
+  all.sort((a, b) => Number(isFeatured(b)) - Number(isFeatured(a)));
   res.render("items/list", {
     title: "All Posts",
     items: all.map(toView),
@@ -310,9 +327,18 @@ router.get("/:id", async (req, res) => {
   const view = toView(item);
   delete view.claims;
   const currentUser = req.session.user;
+  let poster = null;
+  try {
+    const user = await getUserById(view.userId);
+    poster = { username: user.username, helpfulnessText: helpfulnessText(helpfulnessFor(user)) };
+  } catch (e) {
+    poster = null;
+  }
   res.render("items/detail", {
     title: item.title,
     item: view,
+    poster,
+    rating: await buildRatingView(item, currentUser),
     isOwner: !!currentUser && currentUser._id === view.userId,
     usesMap: true,
     comments: await buildComments(item, currentUser),

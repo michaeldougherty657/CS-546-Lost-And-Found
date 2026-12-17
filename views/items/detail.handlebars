@@ -31,9 +31,16 @@
     <dd>{{item.location.locationName}} ({{item.location.zoneTag}})</dd>
     <dt>Posted</dt>
     <dd>{{item.dateText}}</dd>
+    {{#if poster}}
+      <dt>Posted by</dt>
+      <dd><a href="/users/{{poster.username}}">@{{poster.username}}</a> <span class="hint">&middot; Helpfulness: {{poster.helpfulnessText}}</span></dd>
+    {{/if}}
   </dl>
 
-  <div id="map" class="map" data-lat="{{item.location.latitude}}" data-lng="{{item.location.longitude}}"></div>
+  <div id="map" class="map" data-lat="{{item.location.latitude}}" data-lng="{{item.location.longitude}}" data-approximate="{{item.location.approximate}}"></div>
+  {{#if item.location.approximate}}
+    <p class="hint">The poster did not pin an exact spot. The shaded circle shows the general {{item.location.zoneTag}} area.</p>
+  {{/if}}
 
   <ul id="error-list" class="errors" hidden></ul>
 
@@ -62,7 +69,7 @@
       <ul class="comment-list">
         {{#each comments}}
           <li class="comment" data-comment-id="{{_id}}">
-            <p class="comment-author">{{username}}</p>
+            <p class="comment-author">{{#if isDeleted}}{{username}}{{else}}<a href="/users/{{username}}">{{username}}</a>{{/if}}</p>
             <p class="comment-text pre-line">{{text}}</p>
 
             <div class="comment-actions">
@@ -97,7 +104,7 @@
               <ul class="reply-list">
                 {{#each replies}}
                   <li class="comment reply" data-comment-id="{{_id}}">
-                    <p class="comment-author">{{username}}</p>
+                    <p class="comment-author">{{#if isDeleted}}{{username}}{{else}}<a href="/users/{{username}}">{{username}}</a>{{/if}}</p>
                     <p class="comment-text pre-line">{{text}}</p>
                     {{#if isMine}}
                       <div class="comment-actions">
@@ -138,7 +145,7 @@
           {{#each claim.ownerClaims}}
             <li class="claim-card {{#if isAccepted}}highlight{{/if}}">
               <div class="claim-card-head">
-                <span class="claim-user">{{displayName}} <span class="hint">@{{username}}</span></span>
+                <span class="claim-user">{{displayName}} <a class="hint" href="/users/{{username}}">@{{username}}</a></span>
                 <span class="claim-status status-{{statusClass}}">{{statusLabel}}</span>
               </div>
               <p class="hint">Submitted {{dateText}}</p>
@@ -222,6 +229,33 @@
       {{/if}}
   {{/if}}
 </section>
+{{/if}}
+
+{{#if rating}}
+<section class="rating-panel" id="rating" data-item-id="{{item._id}}">
+  <h2>Rate this handoff</h2>
+  {{#if rating.alreadyRated}}
+    <p class="claim-note success">You rated <a href="/users/{{rating.otherUsername}}">@{{rating.otherUsername}}</a> {{rating.myScore}} out of 5. Thanks for the feedback!</p>
+  {{else}}
+    <p>How helpful was <a href="/users/{{rating.otherUsername}}">@{{rating.otherUsername}}</a> during this handoff? Your rating is shown on their public profile.</p>
+    <ul id="rating-errors" class="errors" role="alert" hidden></ul>
+    <form id="rating-form" class="rating-form" novalidate>
+      <fieldset class="star-choice">
+        <legend>Helpfulness (1 = not helpful, 5 = very helpful)</legend>
+        {{#each rating.scoreOptions}}
+          <label class="radio-pill">
+            <input type="radio" name="score" value="{{this}}">
+            <span>{{this}}</span>
+          </label>
+        {{/each}}
+      </fieldset>
+      <label for="rating-comment">Comment (optional, up to 200 characters)</label>
+      <textarea id="rating-comment" name="comment" rows="3" maxlength="200"></textarea>
+      <button type="submit" id="rating-submit" class="button">Submit rating</button>
+    </form>
+  {{/if}}
+</section>
+<script src="/public/js/rating.js"></script>
 {{/if}}
 
 <p><a href="/items">&larr; Back to all posts</a></p>

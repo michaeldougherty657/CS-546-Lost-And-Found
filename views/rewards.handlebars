@@ -1,0 +1,70 @@
+<h1>My Rewards</h1>
+
+<section class="points-card">
+  <div>
+    <p class="points-label">Your points</p>
+    <p class="points-balance" id="points-balance">{{points}}</p>
+  </div>
+  <p class="hint">You earn <strong>{{returnPoints}} points</strong> each time an item you found is confirmed as returned to its owner.</p>
+</section>
+
+{{#if badges.length}}
+  <p>Your badges:
+    {{#each badges}}<span class="badge badge-reward">{{this}}</span> {{/each}}
+  </p>
+{{/if}}
+
+<ul id="reward-errors" class="errors" role="alert" hidden></ul>
+<p id="reward-message" class="claim-note success" role="status" hidden></p>
+
+<h2>Redeem points</h2>
+<ul class="reward-list">
+  {{#each rewards}}
+    <li class="reward-card">
+      <div class="reward-text">
+        <h3>{{name}}</h3>
+        <p class="hint">{{description}}</p>
+        <p class="reward-cost">{{cost}} points</p>
+      </div>
+      <div class="reward-action">
+        {{#if owned}}
+          <span class="badge badge-reward">Owned</span>
+        {{else}}
+          {{#if isFeature}}
+            {{#if ../openPosts.length}}
+              <label for="feature-item" class="visually-hidden">Post to feature</label>
+              <select id="feature-item">
+                {{#each ../openPosts}}
+                  <option value="{{_id}}">{{title}}{{featuredText}}</option>
+                {{/each}}
+              </select>
+            {{else}}
+              <p class="hint">You have no open posts to feature.</p>
+            {{/if}}
+          {{/if}}
+          <button type="button" class="button small redeem-button" data-reward-id="{{id}}" data-reward-name="{{name}}" data-cost="{{cost}}"
+            {{#unless affordable}}disabled{{/unless}}
+            {{#if isFeature}}{{#unless ../openPosts.length}}disabled{{/unless}}{{/if}}>Redeem</button>
+          {{#unless affordable}}<p class="hint">Not enough points yet</p>{{/unless}}
+        {{/if}}
+      </div>
+    </li>
+  {{/each}}
+</ul>
+
+<h2>Points history</h2>
+{{#if history.length}}
+  <ul class="points-history">
+    {{#each history}}
+      <li>
+        <span class="points-amount {{#if isGain}}gain{{else}}spend{{/if}}">{{amountText}}</span>
+        <span>{{reason}}</span>
+        <span class="hint">{{dateText}}</span>
+      </li>
+    {{/each}}
+  </ul>
+{{else}}
+  <p class="empty">No points yet. Help return a found item to start earning!</p>
+{{/if}}
+
+<script src="/public/js/rewards.js"></script>

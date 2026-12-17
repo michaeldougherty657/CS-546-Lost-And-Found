@@ -18,4 +18,5 @@ const getCollectionFn = (collection) => {
 export const users = getCollectionFn('users');
 export const items = getCollectionFn('items');
 export const conversations = getCollectionFn('conversations');
+export const groups = getCollectionFn('groups');
 

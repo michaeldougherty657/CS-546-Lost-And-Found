@@ -3,6 +3,9 @@ import {users, items, conversations} from '../config/mongoCollections.js'
 import { createUser } from '../data/users.js';
 import { uploadItem, makeClaim, acceptClaim, withdrawClaim, confirmReturn, addComment } from '../data/items.js';
 import { sendMessage } from '../data/conversations.js';
+import { rateUser } from '../data/ratings.js';
+import { redeemReward } from '../data/rewards.js';
+import { createGroup, joinGroup } from '../data/groups.js';
 
 const db = await dbConnection();
 await db.dropDatabase();
@@ -121,6 +124,24 @@ const backpackConversation = await conversationCollection.findOne({
 
 await sendMessage(backpackConversation._id.toString(), janeId, 'Does the backpack have a laptop compartment?')
 await sendMessage(backpackConversation._id.toString(), joeId, 'Yes, it does.')
+
+// Area-only location (no exact pin): uses the area's center and is marked approximate
+await uploadItem(janeId, 'lost', 'Set of Keys', 'Keys/Access Cards', null,
+                'Three keys on a red lanyard, lost somewhere uptown.', ['keys', 'red', 'lanyard'],
+                { locationName: 'Somewhere on Washington St', latitude: 40.7520, longitude: -74.0285, zoneTag: 'Uptown', method: 'zone', approximate: true }, []);
+
+// Helpfulness ratings for the returned earbuds (Mark found them, Jane got them back)
+await rateUser(janeId, earbudsId, 5, 'Mark replied quickly and was easy to meet.');
+await rateUser(markId, earbudsId, 4, 'Friendly and on time.');
+
+// Reward points: Mark earned 50 points when the earbuds were returned; he spends them on a badge
+await redeemReward(markId, 'helping-hand');
+
+// Groups
+const stevensGroup = await createGroup(joeId, 'Stevens Students', 'Lost and found help for the Stevens campus community.', 'Stevens Institute of Technology');
+await joinGroup(stevensGroup.groupId, maryId);
+const waterfrontGroup = await createGroup(janeId, 'Hoboken Waterfront Walkers', 'For people who walk, run or bike along the Hoboken waterfront.', 'Waterfront');
+await joinGroup(waterfrontGroup.groupId, markId);
 
 console.log('Done seeding database');
 await closeConnection();

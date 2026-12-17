@@ -1,0 +1,74 @@
+<div class="page-head">
+  <h1>{{group.name}}</h1>
+  <div class="group-actions">
+    {{#if isLoggedIn}}
+      {{#if group.isOwner}}
+        <form method="POST" action="/groups/{{group._id}}/delete" id="delete-group-form">
+          <button type="submit" class="button danger small">Delete group</button>
+        </form>
+      {{else}}
+        {{#if group.isMember}}
+          <form method="POST" action="/groups/{{group._id}}/leave">
+            <button type="submit" class="button secondary small">Leave group</button>
+          </form>
+        {{else}}
+          <form method="POST" action="/groups/{{group._id}}/join">
+            <button type="submit" class="button small">Join group</button>
+          </form>
+        {{/if}}
+      {{/if}}
+    {{else}}
+      <a class="button secondary small" href="/login">Log in to join</a>
+    {{/if}}
+  </div>
+</div>
+
+<p>{{group.description}}</p>
+<p class="hint">
+  {{#if group.zoneTag}}Area: {{group.zoneTag}} &middot; {{/if}}
+  Created by <a href="/users/{{ownerUsername}}">@{{ownerUsername}}</a> &middot; {{group.memberCount}} member(s)
+</p>
+
+<details class="member-list">
+  <summary>Members</summary>
+  <ul>
+    {{#each members}}<li><a href="/users/{{this}}">@{{this}}</a></li>{{/each}}
+  </ul>
+</details>
+
+<h2>Open posts {{#if group.zoneTag}}in {{group.zoneTag}} or {{/if}}by members</h2>
+
+{{#if posts.length}}
+  <div id="group-map" class="map results-map"></div>
+  <ul class="map-legend">
+    <li><span class="legend-dot legend-lost"></span> Lost</li>
+    <li><span class="legend-dot legend-found"></span> Found</li>
+    <li><span class="legend-dot legend-pending"></span> Claim pending</li>
+  </ul>
+  <script type="application/json" id="group-items">{{{mapItemsJson}}}</script>
+
+  <div class="card-grid">
+    {{#each posts}}
+      <a class="item-card" href="/items/{{_id}}">
+        {{#if coverPhoto}}
+          <img src="{{coverPhoto}}" alt="Photo of {{title}}">
+        {{else}}
+          <div class="no-photo">No photo</div>
+        {{/if}}
+        <div class="item-card-body">
+          <span class="badge {{#if isFound}}badge-found{{else}}badge-lost{{/if}}">{{typeLabel}}</span>
+          <h3>{{title}}</h3>
+          <p>{{category}} &middot; {{location.zoneTag}}</p>
+          <p class="hint">{{statusLabel}} &middot; {{dateText}}</p>
+        </div>
+      </a>
+    {{/each}}
+  </div>
+{{else}}
+  <p class="empty">No open posts for this group yet.</p>
+{{/if}}
+
+<p><a href="/groups">&larr; All groups</a></p>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module" src="/public/js/group_detail.js"></script>

@@ -1,0 +1,27 @@
+<h1>Create a Group</h1>
+
+<ul id="group-errors" class="errors" role="alert" {{#unless errors}}hidden{{/unless}}>
+  {{#each errors}}<li>{{this}}</li>{{/each}}
+</ul>
+
+<form id="group-form" class="form form-wide" method="POST" action="/groups" novalidate>
+  <label for="name">Group name</label>
+  <input type="text" id="name" name="name" maxlength="{{nameMax}}" value="{{name}}" placeholder="e.g. Stevens Students">
+
+  <label for="description">Description</label>
+  <textarea id="description" name="description" rows="4" maxlength="{{descriptionMax}}" placeholder="Who is this group for?">{{description}}</textarea>
+  <p class="hint">Up to {{descriptionMax}} characters.</p>
+
+  <label for="zoneTag">Area (optional)</label>
+  <select id="zoneTag" name="zoneTag">
+    <option value="">Any area</option>
+    {{#each zoneOptions}}
+      <option value="{{value}}" {{#if selected}}selected{{/if}}>{{value}}</option>
+    {{/each}}
+  </select>
+  <p class="hint">If you pick an area, the group page also shows every open post in that area.</p>
+
+  <button type="submit">Create Group</button>
+</form>
+
+<script src="/public/js/group_form.js"></script>

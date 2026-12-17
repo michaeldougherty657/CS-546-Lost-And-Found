@@ -1,0 +1,62 @@
+<h1>{{profile.displayName}} <span class="hint">@{{profile.username}}</span></h1>
+
+{{#if isMe}}
+  <p class="hint">This is how other people see your profile. <a href="/profile">Go to My Profile</a></p>
+{{/if}}
+
+<section class="points-card">
+  <div>
+    <p class="points-label">Helpfulness score</p>
+    <p class="points-balance">{{#if profile.average}}{{profile.average}}<span class="out-of"> / 5</span>{{else}}&ndash;{{/if}}</p>
+  </div>
+  <p class="hint">{{profile.helpfulnessText}}. Ratings come from people this user handed an item to, or received an item from.</p>
+</section>
+
+{{#if profile.badges.length}}
+  <p>Badges:
+    {{#each profile.badges}}<span class="badge badge-reward">{{this}}</span> {{/each}}
+  </p>
+{{/if}}
+
+{{#if groups.length}}
+  <p>Groups:
+    {{#each groups}}<a class="tag" href="/groups/{{_id}}">{{name}}</a>{{/each}}
+  </p>
+{{/if}}
+
+<h2>Recent ratings</h2>
+{{#if ratings.length}}
+  <ul class="rating-list">
+    {{#each ratings}}
+      <li class="rating-item">
+        <span class="rating-score">{{score}} / 5</span>
+        <span class="hint">from <a href="/users/{{from}}">@{{from}}</a> &middot; {{dateText}}</span>
+        {{#if comment}}<p class="pre-line">{{comment}}</p>{{/if}}
+      </li>
+    {{/each}}
+  </ul>
+{{else}}
+  <p class="empty">No ratings yet.</p>
+{{/if}}
+
+<h2>Open posts</h2>
+{{#if posts.length}}
+  <div class="card-grid">
+    {{#each posts}}
+      <a class="item-card" href="/items/{{_id}}">
+        {{#if coverPhoto}}
+          <img src="{{coverPhoto}}" alt="Photo of {{title}}">
+        {{else}}
+          <div class="no-photo">No photo</div>
+        {{/if}}
+        <div class="item-card-body">
+          <span class="badge {{#if isFound}}badge-found{{else}}badge-lost{{/if}}">{{typeLabel}}</span>
+          <h3>{{title}}</h3>
+          <p class="hint">Status: {{statusLabel}}</p>
+        </div>
+      </a>
+    {{/each}}
+  </div>
+{{else}}
+  <p class="empty">No open posts.</p>
+{{/if}}

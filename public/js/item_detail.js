@@ -38,7 +38,13 @@
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap contributors'
       }).addTo(map);
-      L.marker([lat, lng]).addTo(map);
+      if (mapDiv.dataset.approximate === 'true') {
+        // Area-only location: show the general area instead of a precise pin.
+        L.circle([lat, lng], { radius: 400, color: '#2b59c3', dashArray: '6 6', fillOpacity: 0.12 }).addTo(map);
+        map.setZoom(15);
+      } else {
+        L.marker([lat, lng]).addTo(map);
+      }
     } else {
       mapDiv.hidden = true;
     }

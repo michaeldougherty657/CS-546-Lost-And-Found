@@ -4,6 +4,7 @@ import {users} from '../config/mongoCollections.js';
 import {ObjectId} from 'mongodb';
 import {getUserById} from './users.js';
 import { startConversation } from './conversations.js';
+import { awardReturnPoints } from './rewards.js';
 
 /*
     Manage Items (upload, edit, delete)
@@ -291,12 +292,14 @@ export const confirmReturn = async (itemId, userId) => {
     });
     // Update Item
     const updateInfo = await itemCollection.updateOne(
-        {_id: new ObjectId(itemId), userId: new ObjectId(userId)},
+        {_id: new ObjectId(itemId), userId: new ObjectId(userId), status: 'claim pending'},
         {$set: {
             status: 'returned',
             claims: updatedClaims
         }});
     if (updateInfo.matchedCount === 0) throw new Error('Could not confirm return for item');
+    // Reward the finder
+    await awardReturnPoints(item);
     return { itemReturned: true };
 }
 

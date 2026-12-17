@@ -12,6 +12,9 @@ import {
   updateUser,
   changePassword
 } from '../data/users.js';
+import { helpfulnessFor, helpfulnessText } from '../data/ratings.js';
+import { BADGE_LABELS } from '../data/rewards.js';
+import { getGroupsForUser } from '../data/groups.js';
 import { labelFor } from './claims.js';
 
 const router = Router();
@@ -120,6 +123,20 @@ router.get('/profile', async (req, res) => {
     })
     .sort((a, b) => new Date(b.claimDate) - new Date(a.claimDate));
 
+  // Reward points, badges, helpfulness score and groups
+  let account = {};
+  try {
+    account = await getUserById(user._id);
+  } catch (e) {
+    account = {};
+  }
+  let myGroups = [];
+  try {
+    myGroups = (await getGroupsForUser(user._id)).map((g) => ({ _id: g._id.toString(), name: g.name }));
+  } catch (e) {
+    myGroups = [];
+  }
+
   let verificationCode = '';
   try {
     verificationCode = formatCode(await getOrCreateVerificationCode(user._id));
@@ -132,6 +149,10 @@ router.get('/profile', async (req, res) => {
     user,
     justUpdated: req.query.updated === '1',
     verificationCode,
+    points: account.points || 0,
+    badges: (account.badges || []).map((b) => BADGE_LABELS[b] || b),
+    helpfulnessText: helpfulnessText(helpfulnessFor(account)),
+    myGroups,
     myClaims,
     myItems: myItems.map((item) => ({
       _id: item._id.toString(),

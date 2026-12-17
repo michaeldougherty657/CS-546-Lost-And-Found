@@ -31,25 +31,35 @@
   <label for="tags">Tags (separate with commas, up to 10)</label>
   <input type="text" id="tags" name="tags" value="{{item.tagsText}}" placeholder="e.g. black, apple, phone">
 
-  <label for="locationName">Location name</label>
-  <input type="text" id="locationName" name="locationName" maxlength="50" value="{{item.location.locationName}}" placeholder="e.g. Library 2nd floor">
+  <fieldset class="location-fieldset">
+    <legend>Where was it lost or found?</legend>
+    <p class="hint">Drop a pin on the map, search for an address or landmark, or just choose the area if you don't know the exact spot.</p>
 
-  <label for="zoneTag">Area</label>
-  <select id="zoneTag" name="zoneTag">
-    <option value="">-- Choose an area --</option>
-    {{#each zoneOptions}}
-      <option value="{{value}}" {{#if selected}}selected{{/if}}>{{value}}</option>
-    {{/each}}
-  </select>
+    <label for="locationName">Address or landmark</label>
+    <div class="inline-row">
+      <input type="text" id="locationName" name="locationName" maxlength="50" value="{{item.location.locationName}}" placeholder="e.g. 1 Castle Point Terrace, or Library 2nd floor">
+      <button type="button" id="find-address" class="button secondary small">Find on map</button>
+    </div>
 
-  <p class="label-text">Pin the spot on the map</p>
-  <div id="map" class="map" data-lat="{{item.location.latitude}}" data-lng="{{item.location.longitude}}"></div>
-  <div class="map-actions">
-    <button type="button" id="use-my-location" class="button secondary small">Use my current location</button>
-    <span id="pin-status" class="hint">No pin yet. Click on the map.</span>
-  </div>
-  <input type="hidden" id="latitude" name="latitude" value="{{item.location.latitude}}">
-  <input type="hidden" id="longitude" name="longitude" value="{{item.location.longitude}}">
+    <label for="zoneTag">Area</label>
+    <select id="zoneTag" name="zoneTag">
+      <option value="">-- Choose an area --</option>
+      {{#each zoneOptions}}
+        <option value="{{value}}" {{#if selected}}selected{{/if}}>{{value}}</option>
+      {{/each}}
+    </select>
+
+    <p class="label-text">Exact spot on the map (optional)</p>
+    <div id="map" class="map" data-lat="{{item.location.latitude}}" data-lng="{{item.location.longitude}}" data-method="{{item.location.method}}" data-approximate="{{item.location.approximate}}"></div>
+    <div class="map-actions">
+      <button type="button" id="use-my-location" class="button secondary small">Use my current location</button>
+      <button type="button" id="clear-pin" class="button secondary small">Clear pin</button>
+      <span id="pin-status" class="hint" aria-live="polite">No pin yet. Click on the map, search an address, or choose an area.</span>
+    </div>
+    <input type="hidden" id="latitude" name="latitude" value="">
+    <input type="hidden" id="longitude" name="longitude" value="">
+    <input type="hidden" id="locationMethod" name="locationMethod" value="zone">
+  </fieldset>
 
   {{#if isEdit}}
     {{#if item.photos.length}}
@@ -73,4 +83,4 @@
 </form>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="/public/js/item_form.js"></script>
+<script type="module" src="/public/js/item_form.js"></script>

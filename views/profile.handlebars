@@ -14,6 +14,22 @@
   <dd>{{user.username}}</dd>
   <dt>Email</dt>
   <dd>{{user.email}}</dd>
+  <dt>Reward points</dt>
+  <dd>{{points}} &middot; <a href="/rewards">Redeem</a></dd>
+  <dt>Helpfulness</dt>
+  <dd>{{helpfulnessText}} &middot; <a href="/users/{{user.username}}">View public profile</a></dd>
+  {{#if badges.length}}
+    <dt>Badges</dt>
+    <dd>{{#each badges}}<span class="badge badge-reward">{{this}}</span> {{/each}}</dd>
+  {{/if}}
+  <dt>Groups</dt>
+  <dd>
+    {{#if myGroups.length}}
+      {{#each myGroups}}<a class="tag" href="/groups/{{_id}}">{{name}}</a>{{/each}}
+    {{else}}
+      <a href="/groups">Find a group</a>
+    {{/if}}
+  </dd>
 </dl>
 
 <section class="verify-card">

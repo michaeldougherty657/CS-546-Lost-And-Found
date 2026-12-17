@@ -1,4 +1,17 @@
 import { validateSearchFilters } from './searchValidation.js';
+import { createItemMap } from './item_map.js';
+
+// Interactive results map: shows whatever is currently listed as color-coded pins.
+const resultsMap = createItemMap('results-map');
+const mapSummary = document.getElementById('map-summary');
+
+function renderResultsMap(items, center, radiusMiles) {
+    const placed = resultsMap.render(items, { center, radiusMiles });
+    const missing = items.length - placed;
+    mapSummary.textContent =
+        placed + (placed === 1 ? ' item' : ' items') + ' on the map' +
+        (missing > 0 ? ' (' + missing + ' without a location)' : '');
+}
 
 const form = document.getElementById('browse-form');
 const filterPanel = document.getElementById('browse-filters');
@@ -181,6 +194,11 @@ form.addEventListener('submit', async event => {
         document.getElementById('results-heading').textContent =
             'Search Results';
         displayResults(data);
+        renderResultsMap(
+            data,
+            latitude && longitude ? [Number(latitude), Number(longitude)] : null,
+            radius ? Number(radius) : null
+        );
 
         sessionStorage.setItem('browseSearch', JSON.stringify({
             filtersOpen: filterPanel.open,
@@ -228,6 +246,14 @@ if (savedSearch) {
 
     updateEventDate();
     form.requestSubmit();
+} else {
+    // No saved search: plot every listed post on the results map.
+    fetch('/search?sortBy=recent')
+        .then(response => response.ok ? response.json() : [])
+        .then(items => renderResultsMap(items, null, null))
+        .catch(() => {
+            mapSummary.textContent = 'Could not load the map pins.';
+        });
 }
 const resetLink = form.querySelector('a[href="/items"]');
 

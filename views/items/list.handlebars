@@ -104,6 +104,21 @@
   <h2 id="results-heading">All Posts</h2>
 </div>
 
+<section class="results-map-section" aria-labelledby="results-map-heading">
+  <h3 id="results-map-heading" class="visually-hidden">Map of results</h3>
+  <div id="results-map" class="map results-map"></div>
+  <div class="map-legend-row">
+    <ul class="map-legend">
+      <li><span class="legend-dot legend-lost"></span> Lost</li>
+      <li><span class="legend-dot legend-found"></span> Found</li>
+      <li><span class="legend-dot legend-pending"></span> Claim pending</li>
+      <li><span class="legend-dot legend-center"></span> Search center</li>
+    </ul>
+    <span id="map-summary" class="hint" aria-live="polite"></span>
+  </div>
+  <p class="hint">Click a pin to preview the item, then click the preview to open the full post.</p>
+</section>
+
 <div class="card-grid" id="browse-results">
     {{#each items}}
       <a class="item-card" href="/items/{{_id}}">
@@ -114,6 +129,7 @@
         {{/if}}
         <div class="item-card-body">
           <span class="badge {{#if isFound}}badge-found{{else}}badge-lost{{/if}}">{{typeLabel}}</span>
+          {{#if isFeatured}}<span class="badge badge-featured">Featured</span>{{/if}}
           <h2>{{title}}</h2>
           <p>{{category}} &middot; {{location.zoneTag}}</p>
           <p class="hint">{{dateText}}</p>
