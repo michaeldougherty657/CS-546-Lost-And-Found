@@ -143,5 +143,52 @@ await joinGroup(stevensGroup.groupId, maryId);
 const waterfrontGroup = await createGroup(janeId, 'Hoboken Waterfront Walkers', 'For people who walk, run or bike along the Hoboken waterfront.', 'Waterfront');
 await joinGroup(waterfrontGroup.groupId, markId);
 
+// Search and matching
+await uploadItem(
+    maryId, 'found', 'Found AirPods Case',
+    'Electronics', null,
+    'Found an empty AirPods charging case.',
+    ['airpods', 'case'], campus, []
+);
+
+await uploadItem(
+    janeId, 'lost', 'Lost White AirPods Pro',
+    'Electronics', null,
+    'Lost white AirPods Pro near downtown Hoboken.',
+    ['airpods', 'white', 'apple'], downtown, []
+);
+
+await uploadItem(
+    joeId, 'found', 'Found White AirPods Pro',
+    'Electronics', null,
+    'Found white AirPods Pro near downtown Hoboken.',
+    ['airpods', 'white', 'apple'], downtown, []
+);
+
+await uploadItem(
+    markId, 'found', 'Found Black AirPods',
+    'Electronics', null,
+    'Found black AirPods near the waterfront.',
+    ['airpods', 'black'], waterfront, []
+);
+
+// Set different dates for date filtering and matching
+for (const [title, daysAgo] of [
+    ['Found AirPods Case', 10],
+    ['Lost White AirPods Pro', 5],
+    ['Found White AirPods Pro', 4],
+    ['Found Black AirPods', 2]
+]) {
+    const date = new Date();
+
+    date.setDate(date.getDate() - daysAgo);
+    date.setHours(12, 0, 0, 0);
+
+    await itemCollection.updateOne(
+        { title },
+        { $set: { eventDate: date } }
+    );
+}
+
 console.log('Done seeding database');
 await closeConnection();
